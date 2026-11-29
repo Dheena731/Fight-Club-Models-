@@ -1,4 +1,6 @@
 import express from 'express';
+import { localCli } from '../adapters/cli.js';
+import { publicTactics } from '../lib/rooms.js';
 import { runBattle } from '../lib/battle.js';
 import { FIGHTERS, MODES } from '../../shared/fighters.js';
 import { resolveFighter } from '../../shared/resolveFighter.js';
@@ -12,6 +14,8 @@ router.get('/meta', (_req, res) => {
     fighters: Object.values(FIGHTERS),
     modes: Object.values(MODES),
     providers: publicProviders(),
+    tactics: publicTactics(),
+    localCli: localCli(),      // local testing: fights run on the local CLI, no keys needed
   });
 });
 

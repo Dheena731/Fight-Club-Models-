@@ -1,4 +1,4 @@
-import { claudeAdapter } from '../adapters/claude.js';
+import { callModel } from '../adapters/index.js';
 import { judgePrompt } from '../../shared/prompts.js';
 import { JUDGE } from '../../shared/fighters.js';
 
@@ -10,7 +10,9 @@ export async function judgeRound({ a, b, mode, turnA, turnB }) {
 
   let parsed;
   try {
-    const res = await claudeAdapter(system, userMessage, { model: JUDGE.modelId, maxTokens: 300 });
+    // The judge is the game's own: it runs on the server's key, never a player's.
+    const judge = { kind: 'anthropic', modelId: JUDGE.modelId, apiKey: process.env.JUDGE_API_KEY || process.env.ANTHROPIC_API_KEY };
+    const res = await callModel(judge, system, userMessage, { maxTokens: 300 });
     parsed = JSON.parse(extractJson(res.text));
   } catch {
     parsed = {

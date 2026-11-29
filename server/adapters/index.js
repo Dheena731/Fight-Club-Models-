@@ -1,6 +1,7 @@
 import { claudeAdapter } from './claude.js';
 import { openaiAdapter } from './openai.js';
 import { geminiAdapter } from './gemini.js';
+import { cliAdapter, localCli } from './cli.js';
 import { resolveFighter } from '../../shared/resolveFighter.js';
 
 // Unified entry point. `fighter` is a RESOLVED fighter object (see resolveFighter):
@@ -8,6 +9,7 @@ import { resolveFighter } from '../../shared/resolveFighter.js';
 // For convenience a raw spec (string id or inline object) is also accepted and resolved here.
 // Every adapter returns the same shape: { text, tokensUsed, latencyMs, model, finishReason }.
 export async function callModel(fighter, systemPrompt, userMessage, opts = {}) {
+  if (localCli()) return cliAdapter(systemPrompt, userMessage);      // local testing: see cli.js
   const f = fighter && fighter.kind ? fighter : resolveFighter(fighter);
   const callOpts = {
     model: f.modelId,

@@ -8,6 +8,9 @@ import { getProvider, PROVIDERS } from './providers.js';
 //   { id, name, provider, kind, modelId, baseURL, apiKey, color, style, tagline, source }
 // The apiKey is carried only for the duration of a request and is NEVER persisted or
 // returned to the client (see publicFighter()).
+// LOCAL_CLI (local testing, server only): the local CLI answers for every fighter, so no key is needed.
+const localCli = () => typeof process !== 'undefined' && Boolean(process.env?.LOCAL_CLI);
+
 export function resolveFighter(spec) {
   if (!spec || typeof spec !== 'object') throw new Error('Invalid fighter spec — must be an object');
 
@@ -15,7 +18,7 @@ export function resolveFighter(spec) {
   if (spec.id && FIGHTERS[spec.id]) {
     const f = FIGHTERS[spec.id];
     const preset = PROVIDERS[f.provider];
-    if (!preset?.keyless && !spec.apiKey) {
+    if (!preset?.keyless && !spec.apiKey && !localCli()) {
       throw new Error(`${f.name} needs an API key — add it in the app`);
     }
     return {
@@ -37,7 +40,7 @@ export function resolveFighter(spec) {
   if (preset.requiresBaseURL && !resolvedBaseURL) {
     throw new Error('This provider needs a baseURL');
   }
-  if (!preset.keyless && !apiKey) {
+  if (!preset.keyless && !apiKey && !localCli()) {
     throw new Error(`${preset.name} needs an API key — add it in the app`);
   }
 

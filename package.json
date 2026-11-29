@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "concurrently -n server,client -c blue,magenta \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "node --watch server/index.js",
+    "dev:cli": "LOCAL_CLI=1 npm run dev",
     "dev:client": "npm --prefix client run dev",
     "ping": "node server/scripts/ping.js",
     "battle": "node server/scripts/battle-cli.js",
