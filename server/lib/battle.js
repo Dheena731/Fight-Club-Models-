@@ -12,7 +12,7 @@ function forfeitTurn(reason) {
   return { text: `*(staggers — couldn't answer)*`, tokensUsed: 0, latencyMs: 0, finishReason: reason };
 }
 
-async function safeCall(fighter, system, userMessage, opts) {
+export async function safeCall(fighter, system, userMessage, opts) {
   try {
     const res = await callModel(fighter, system, userMessage, opts);
     if (!res.text || res.finishReason === 'refusal') return forfeitTurn('refusal');
