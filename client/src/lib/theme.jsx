@@ -1,18 +1,13 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-
-const ThemeCtx = createContext({ theme: 'dark', toggle: () => {} });
-
-export function useTheme() {
-  return useContext(ThemeCtx);
-}
-export { ThemeCtx };
+import { useState, useEffect } from 'react';
+import { readPreference, writePreference } from './preferences.js';
+import { ThemeCtx } from './themeHooks';
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => localStorage.getItem('aba:theme') || 'dark');
+  const [theme, setTheme] = useState(() => readPreference('aba:theme', 'dark') === 'light' ? 'light' : 'dark');
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('aba:theme', theme);
+    writePreference('aba:theme', theme);
   }, [theme]);
 
   return (

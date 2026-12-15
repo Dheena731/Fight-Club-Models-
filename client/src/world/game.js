@@ -1,6 +1,6 @@
 // Lab Wars test battlefield, drawn with the vendored sprite-stack engine (window.Art / window.Engine,
 // loaded by world.html from /vendor/sprite-stack-engine, MIT). Everything here is a voxel function: no art files.
-import { CREATURES, FIGHTER_CREATURE } from '../components/creatures/pixelData';
+import { CREATURES, getCreatureKind } from '../components/creatures/pixelData';
 import { FIGHTER_COLORS } from '../lib/colors';
 
 const { Art, Engine } = window;
@@ -12,7 +12,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 // ---------------------------------------------------------------- who fights (the first two of the roster until setFighters)
 const q = new URLSearchParams(location.search);
-const SIDES = Object.keys(FIGHTER_COLORS).slice(0, 2).map((id, i) => ({ s: 'ab'[i], id, name: id, color: FIGHTER_COLORS[id], kind: FIGHTER_CREATURE[id], dir: i ? -1 : 1, hp: 100 }));
+const SIDES = Object.keys(FIGHTER_COLORS).slice(0, 2).map((id, i) => ({ s: 'ab'[i], id, name: id, color: FIGHTER_COLORS[id], kind: getCreatureKind(id), dir: i ? -1 : 1, hp: 100 }));
 const KINDS = Object.keys(CREATURES);
 
 // ---------------------------------------------------------------- palette
@@ -475,7 +475,7 @@ export function setFighters(a, b) {
     const d = SIDES[i], key = f ? `${f.id}|${f.color}` : '';
     d.name = f?.name ?? '';
     if (key === d.key) return;
-    d.key = key; d.absent = !f; d.id = f?.id; d.color = f?.color ?? EMPTY; d.kind = FIGHTER_CREATURE[f?.id] || 'robot'; d.item.stack = S['creature' + d.kind];
+    d.key = key; d.absent = !f; d.id = f?.id; d.color = f?.color ?? EMPTY; d.kind = getCreatureKind(f?.id); d.item.stack = S['creature' + d.kind];
     d.enter = 0; changed = true;
     [['team', 1], ['teamD', 0.7], ['teamL', 1.25]].forEach(([n, k]) => {
       const hex = shade(d.color, k);

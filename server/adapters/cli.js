@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 // shortcut: only the claude CLI is wired; add an argument map per CLI when codex or gemini are installed.
 const TIMEOUT_MS = 60_000;
 
-export const localCli = () => Boolean(process.env.LOCAL_CLI);
+export const localCli = () => process.env.LOCAL_CLI === '1';
 
 export function cliAdapter(systemPrompt, userMessage) {
   const model = process.env.LOCAL_CLI_MODEL || 'haiku';

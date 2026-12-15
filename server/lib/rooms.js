@@ -4,7 +4,8 @@ import { resolveFighter } from '../../shared/resolveFighter.js';
 import { MODES } from '../../shared/fighters.js';
 import { sanitizeForNextModel } from './sanitize.js';
 import { safeCall } from './battle.js';
-import { judgeRound } from '../routes/judge.js';
+import { judgeRoomRound } from '../routes/judge.js';
+import { assertSafeFighterEndpoint } from './safeEndpoint.js';
 
 // 1v1 rooms. Two players join by invite code, each brings a model, the game's own judge scores every round.
 // Rooms live in memory: a restart drops them. A player's fighter spec (with its API key) stays on the seat for the
@@ -86,7 +87,9 @@ const inLobby = (room) => { if (room.phase !== 'lobby') throw fail('The match ha
 export function setModel(code, token, spec) {
   const { room, me } = auth(code, token);
   inLobby(room);
-  me.fighter = resolveFighter(spec);                                // throws a readable error (missing key, unknown provider)
+  const fighter = resolveFighter(spec);
+  assertSafeFighterEndpoint(fighter);
+  me.fighter = fighter;
   me.ready = false;
   pushState(room);
 }
@@ -170,7 +173,7 @@ async function runMatch(room) {
     const first = r % 2 ? 'a' : 'b', second = other(first), turn = {};      // the opener alternates, so neither side always gets the last word
     turn[first] = await say(first, r, last);
     turn[second] = await say(second, r, sanitizeForNextModel(turn[first].text) || last);
-    const score = await judgeRound({ a: a.fighter, b: b.fighter, mode: room.mode, turnA: turn.a.text, turnB: turn.b.text });
+    const score = await judgeRoomRound({ a: a.fighter, b: b.fighter, mode: room.mode, turnA: turn.a.text, turnB: turn.b.text });
 
     const clash = clashWinner(a.tactic, b.tactic), total = { ...score.total };
     if (clash) total[clash] += CLASH_BONUS;

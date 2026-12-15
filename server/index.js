@@ -5,12 +5,15 @@ import rateLimit from 'express-rate-limit';
 import battleRouter from './routes/battle.js';
 import modelRouter from './routes/model.js';
 import roomRouter from './routes/room.js';
+import pvpRouter from './routes/pvp.js';
 import { corsOptions } from './lib/cors.js';
 
+if (process.argv.includes('--local-cli')) process.env.LOCAL_CLI = '1';
 const app = express();
 const PORT = process.env.API_PORT || process.env.PORT || 8787;
 
 app.use(cors(corsOptions));
+app.use('/api/pvp', pvpRouter);
 app.use(express.json());
 
 // 1v1 rooms are chatty (ready, tactic picks, an event stream), so they get their own, looser limit.
@@ -25,7 +28,7 @@ app.use('/api/battle', battleRouter);
 app.use('/api/model', modelRouter);
 
 const server = app.listen(PORT, () => {
-  console.log(`AI Battle Arena server on http://localhost:${PORT}`);
+  console.log(`Cogimon server on http://localhost:${PORT}`);
 });
 
 server.on('error', (err) => {

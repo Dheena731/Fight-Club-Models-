@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { runBattle } from '../lib/battle.js';
+import { cliFighter } from './cliFighter.js';
 
 // Phase 2 exit check: run a full battle in the terminal.
 // Usage: node server/scripts/battle-cli.js [fighterA] [fighterB] [mode] [rounds]
@@ -7,7 +8,7 @@ const [, , a = 'claude', b = 'gpt', mode = 'roast', rounds = '3'] = process.argv
 
 const run = async () => {
   console.log(`\n🥊  ${a} vs ${b}  —  ${mode}  (${rounds} rounds)\n`);
-  const result = await runBattle({ fighterAId: a, fighterBId: b, mode, rounds: Number(rounds) });
+  const result = await runBattle({ fighterAId: cliFighter(a), fighterBId: cliFighter(b), mode, rounds: Number(rounds) });
 
   for (const r of result.rounds) {
     console.log(`\n=== ROUND ${r.round} ===`);

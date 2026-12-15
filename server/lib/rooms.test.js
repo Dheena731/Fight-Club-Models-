@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { FIGHTERS } from '../../shared/fighters.js';
 
 process.env.LOCAL_CLI = '1';                                        // models resolve without keys; nothing here calls one
 const { createRoom, joinRoom, getRoom, setModel, setSettings, publicState, clashWinner, roundDamage } = await import('./rooms.js');
@@ -18,7 +19,15 @@ test('public state never carries tokens or keys', () => {
   setModel(host.code, host.token, { id: 'claude', apiKey: 'sk-secret-value' });
   const json = JSON.stringify(publicState(getRoom(host.code)));
   assert.ok(!json.includes('sk-secret-value') && !json.includes(host.token));
-  assert.equal(publicState(getRoom(host.code)).seats.a.model, 'Claude');
+  assert.equal(publicState(getRoom(host.code)).seats.a.model, FIGHTERS.claude.name);
+});
+
+test('a rejected custom endpoint leaves the current room fighter in place', () => {
+  const host = createRoom('Ada');
+  setModel(host.code, host.token, { id: 'gpt' });
+  const spec = { provider: 'custom', model: 'test', baseURL: 'file:///example' };
+  assert.throws(() => setModel(host.code, host.token, spec), /URL|HTTPS/);
+  assert.equal(publicState(getRoom(host.code)).seats.a.model, FIGHTERS.gpt.name);
 });
 
 test('only the host sets the rules, and only with a seat token', () => {

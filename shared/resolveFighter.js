@@ -6,10 +6,9 @@ import { getProvider, PROVIDERS } from './providers.js';
 //   Custom:    { name, provider, model, apiKey, baseURL? }
 // resolveFighter() normalizes both into a resolved fighter the adapters understand:
 //   { id, name, provider, kind, modelId, baseURL, apiKey, color, style, tagline, source }
-// The apiKey is carried only for the duration of a request and is NEVER persisted or
-// returned to the client (see publicFighter()).
+// Keys stay in memory for the request or Lab Wars seat. Never send them in public state.
 // LOCAL_CLI (local testing, server only): the local CLI answers for every fighter, so no key is needed.
-const localCli = () => typeof process !== 'undefined' && Boolean(process.env?.LOCAL_CLI);
+const localCli = () => typeof process !== 'undefined' && process.env?.LOCAL_CLI === '1';
 
 export function resolveFighter(spec) {
   if (!spec || typeof spec !== 'object') throw new Error('Invalid fighter spec — must be an object');
@@ -36,7 +35,9 @@ export function resolveFighter(spec) {
   if (!model) throw new Error('Fighter needs a model id');
 
   const preset = getProvider(provider);
-  const resolvedBaseURL = baseURL || preset.baseURL || null;
+  // Known providers always use the registry endpoint. Only the explicit custom
+  // provider may supply a user-controlled URL, which the server validates.
+  const resolvedBaseURL = preset.requiresBaseURL ? baseURL : (preset.baseURL || null);
   if (preset.requiresBaseURL && !resolvedBaseURL) {
     throw new Error('This provider needs a baseURL');
   }

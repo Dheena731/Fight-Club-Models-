@@ -3,7 +3,7 @@
 // Text has to be HTML (names, speech, typing a key); everything else is the world in game.js.
 import { getMeta } from '../lib/api';
 import { loadKeys, saveKeys } from '../lib/keys';
-import { CREATURES, FIGHTER_CREATURE } from '../components/creatures/pixelData';
+import { getCreature } from '../components/creatures/pixelData';
 import * as sfx from '../lib/sfx';
 import * as world from './game';
 
@@ -42,7 +42,7 @@ const send = (path, body) => post(`/${S.me.code}/${path}`, { token: S.me.token, 
 
 // A fighter's face: its pixel creature drawn small and crisp.
 function portrait(id, size) {
-  const c = CREATURES[FIGHTER_CREATURE[id]] ?? CREATURES.robot, cols = Math.max(...c.px.map((r) => r.length));
+  const c = getCreature(id), cols = Math.max(...c.px.map((r) => r.length));
   const cv = h('canvas', { width: cols, height: c.px.length, className: 'face' }), g = cv.getContext('2d');
   c.px.forEach((row, y) => [...row].forEach((ch, x) => { if (c.pal[ch]) { g.fillStyle = c.pal[ch]; g.fillRect(x, y, 1, 1); } }));
   cv.style.height = size + 'px';
