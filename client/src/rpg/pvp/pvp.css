@@ -130,26 +130,57 @@
 .pvp-sprite { position: absolute; left: 50%; bottom: 5%; width: min(100%, 26svh); aspect-ratio: 1; z-index: 1; translate: -50% 0; transform-origin: bottom center; }
 .pvp-fighter.is-self .pvp-sprite { width: min(110%, 36svh); bottom: -15%; }
 .pvp-sprite .journey-art { height: 100%; }
-.pvp-effect { position: absolute; z-index: 2; inset: 12% 16% 8%; }
 .pvp-damage { position: absolute; z-index: 4; top: 8%; left: 50%; transform: translateX(-50%); padding: 2px 6px; color: #fff9df; background: #48394b; font-weight: 700; white-space: nowrap; animation: pvp-float .65s ease-out both; }
-.pvp-fighter.phase-action.move-strike .pvp-sprite { animation: pvp-lunge .55s ease-in-out; }
-.pvp-fighter.is-self.phase-action.move-strike .pvp-sprite { animation-name: pvp-lunge-self; }
-.pvp-fighter.phase-action.move-ward .pvp-effect, .pvp-fighter.phase-impact.move-ward .pvp-effect { border: 5px solid #729fa1; border-radius: 50%; }
-.pvp-fighter.phase-action.move-overcharge .pvp-effect { border: 5px solid #e2a938; border-radius: 50%; animation: pvp-charge .55s ease-out; }
-.pvp-fighter.phase-impact.is-damaged .pvp-sprite { animation: pvp-hit .55s ease-out; }
-.pvp-fighter.phase-impact.is-blocked .pvp-effect { border: 5px solid #729fa1; border-radius: 50%; }
-.pvp-fighter.phase-impact.is-damaged .pvp-effect::after { content: ''; position: absolute; inset: 25%; border: 5px solid #fff5bc; transform: rotate(45deg); animation: pvp-spark .4s ease-out both; }
+.pvp-fighter { --direction: -1; --strike-distance: .22; }
+.pvp-fighter.is-self { --direction: 1; }
+.pvp-fighter[data-companion="emberquill"] { --torso-x: 46%; --torso-y: 63%; }
+.pvp-fighter[data-companion="emberquill"].is-self { --torso-x: 53%; --torso-y: 61%; }
+.pvp-fighter[data-companion="kitewhisk"] { --torso-x: 43%; --torso-y: 68%; }
+.pvp-fighter[data-companion="kitewhisk"].is-self { --torso-x: 52%; --torso-y: 65%; }
+.pvp-fighter[data-companion="duplet"] { --torso-x: 51%; --torso-y: 71%; }
+.pvp-fighter[data-companion="duplet"].is-self { --torso-x: 50%; --torso-y: 69%; }
+.pvp-torso { position: absolute; left: var(--torso-x); top: var(--torso-y); }
+.pvp-vfx-ward, .pvp-vfx-strike, .pvp-vfx-charge, .pvp-vfx-hit { display: none; position: absolute; inset: 0; translate: calc(var(--torso-x) - 50%) calc(var(--torso-y) - 45%); pointer-events: none; }
+.pvp-fighter.phase-action.move-strike .pvp-sprite { animation: pvp-strike .55s linear both; }
+.pvp-fighter.phase-impact.move-strike .pvp-sprite { animation: pvp-return .09s ease-out both; }
+.pvp-fighter.phase-action.move-strike .pvp-vfx-strike { display: block; animation: pvp-speed .55s linear both; }
+.pvp-vfx-strike::before, .pvp-vfx-strike::after { content: ''; position: absolute; left: 10%; top: 44%; width: 22%; height: 4px; background: #fff9df; box-shadow: 0 3px #6f5061; transform: rotate(-20deg); }
+.pvp-vfx-strike::after { top: 58%; left: 3%; width: 15%; }
+.pvp-fighter.is-rival .pvp-vfx-strike { scale: -1 1; }
+.pvp-fighter.move-ward.phase-action .pvp-vfx-ward, .pvp-fighter.move-ward.phase-impact .pvp-vfx-ward { display: block; }
+.pvp-fighter.move-ward.phase-action .pvp-vfx-ward { animation: pvp-ward-build .55s linear both; }
+.pvp-fighter.move-ward.phase-impact .pvp-vfx-ward { animation: pvp-ward-contact .36s ease-out both; }
+.pvp-vfx-ward i { position: absolute; left: 64%; top: 24%; width: 13%; height: 22%; background: #6ea6a2; border: 2px solid #d4f0de; clip-path: polygon(25% 0, 100% 18%, 80% 100%, 0 80%); }
+.pvp-vfx-ward i:nth-child(2) { left: 71%; top: 44%; transform: rotate(18deg); }
+.pvp-vfx-ward i:nth-child(3) { left: 62%; top: 61%; transform: rotate(35deg); }
+.pvp-fighter.is-rival .pvp-vfx-ward { scale: -1 1; }
+.pvp-fighter.phase-action.move-overcharge .pvp-vfx-charge { display: block; }
+.pvp-vfx-charge i { position: absolute; left: 47%; top: 42%; width: 7px; height: 7px; background: #f4d47d; box-shadow: 0 0 0 2px #a57538; animation: pvp-gather .235s ease-in both; }
+.pvp-vfx-charge i:nth-child(1) { --spark-x: -32px; --spark-y: -24px; }
+.pvp-vfx-charge i:nth-child(2) { --spark-x: 30px; --spark-y: -18px; }
+.pvp-vfx-charge i:nth-child(3) { --spark-x: 12px; --spark-y: 32px; }
+.pvp-fighter.phase-impact.is-damaged .journey-art { animation: pvp-recoil .32s ease-out both; }
+.pvp-fighter.phase-impact.move-ward.is-damaged .journey-art { animation-name: pvp-recoil-light; }
+.pvp-fighter.phase-impact.is-damaged .pvp-vfx-hit { display: block; animation: pvp-hit-mark .185s steps(2, end) both; }
+.pvp-vfx-hit::before, .pvp-vfx-hit::after, .pvp-vfx-hit i { content: ''; position: absolute; }
+.incoming-strike .pvp-vfx-hit::before, .incoming-strike .pvp-vfx-hit::after { left: 42%; top: 33%; width: 5px; height: 30%; background: #fff9df; box-shadow: 3px 0 #80526a; transform: rotate(42deg); }
+.incoming-strike .pvp-vfx-hit::after { left: 54%; top: 40%; }
+.incoming-ward .pvp-vfx-hit::before { left: 52%; top: 42%; width: 10px; height: 10px; background: #b7e3d0; box-shadow: 3px 3px #498b83; }
+.incoming-overcharge .pvp-vfx-hit::before { left: 37%; top: 31%; width: 28%; height: 28%; background: #fff3bf; clip-path: polygon(40% 0, 55% 31%, 100% 20%, 71% 48%, 92% 83%, 57% 68%, 37% 100%, 32% 64%, 0 51%, 30% 40%); }
+.incoming-overcharge .pvp-vfx-hit i { left: 29%; top: 30%; width: 7px; height: 7px; background: #dfa74e; animation: pvp-fragment .185s ease-out both; }
+.incoming-overcharge .pvp-vfx-hit i:last-child { left: 67%; top: 58%; --fragment-x: 15px; --fragment-y: 10px; }
 .pvp-fighter.phase-settle.is-knocked-out .pvp-sprite { animation: pvp-faint .3s ease-out both; }
 .pvp-projectile { display: none; }
-.pvp-fighter.phase-action.move-overcharge .pvp-projectile { display: block; position: absolute; z-index: 2; inset: 0; animation: pvp-projectile-rival .55s ease-in both; }
-.pvp-projectile::before { content: ''; position: absolute; left: 76%; top: 30%; width: 24px; height: 24px; background: #d99125; border: 4px solid #fff3bf; }
-.pvp-fighter.is-self .pvp-projectile::before { left: 24%; top: 78%; }
-.pvp-fighter.is-self.phase-action.move-overcharge .pvp-projectile { animation-name: pvp-projectile-self; }
+.pvp-fighter.phase-action.move-overcharge .pvp-projectile { display: block; position: absolute; z-index: 2; left: var(--origin-x); top: var(--origin-y); animation: pvp-dart .55s linear both; }
+.pvp-projectile::before, .pvp-projectile::after { content: ''; position: absolute; transform: rotate(var(--dart-angle)); transform-origin: center; }
+.pvp-projectile::before { left: -24px; top: -7px; width: 48px; height: 14px; background: #be8740; clip-path: polygon(0 30%, 35% 30%, 35% 10%, 75% 10%, 100% 50%, 75% 90%, 35% 90%, 35% 70%, 0 70%); }
+.pvp-projectile::after { left: -14px; top: -2px; width: 28px; height: 4px; background: #fff5c9; box-shadow: -12px 5px #d9a251, -19px -4px #f4d47d; }
 .pvp-fighter.is-knocked-out .pvp-sprite { opacity: .5; filter: grayscale(1); transform: translateY(18px); animation: none; }
 .pvp-fighter.phase-impact.is-knocked-out .pvp-sprite { opacity: 1; filter: none; transform: none; }
 .pvp-console { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 142px; background: #286d72; border: 5px double #f8e8b9; color: #fff9df; }
 .pvp-dialogue { padding: 16px 18px; min-width: 0; font-family: var(--font-pixel-display, monospace); font-size: 21px; line-height: 1.3; }
 .pvp-dialogue p { margin: 0; }
+.pvp-dialogue p span { display: block; }
 #root .pvp-hall .pvp-dialogue p:focus { outline: none; }
 .pvp-dialogue small { display: block; font-family: var(--font-pixel-body, monospace); font-size: 13px; line-height: 1.2; margin-top: 8px; }
 .pvp-main-commands, .pvp-moves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: center; gap: 0; width: 100%; color: #302d35; background: #fff8df; border-left: 5px double #8a8068; padding: 8px; }
@@ -159,13 +190,17 @@
 .pvp-result { display: contents; }
 @keyframes pvp-entry { from { opacity: .4; transform: translateX(15%); } to { opacity: 1; transform: none; } }
 @keyframes pvp-faint { from { transform: none; opacity: 1; } to { transform: translateY(18px); opacity: .5; } }
-@keyframes pvp-projectile-rival { 15% { transform: translate(0, 0); } to { transform: translate(-52%, 48%); } }
-@keyframes pvp-projectile-self { 15% { transform: translate(0, 0); } to { transform: translate(52%, -48%); } }
-@keyframes pvp-lunge { 25% { transform: scale(.9, 1.05) translate(5%, -4%); } 55% { transform: translate(-22%, 15%); } }
-@keyframes pvp-lunge-self { 25% { transform: scale(.9, 1.05) translate(-5%, 4%); } 55% { transform: translate(22%, -15%); } }
-@keyframes pvp-charge { from { transform: scale(.65); opacity: 0; } 55% { transform: scale(1.15); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
-@keyframes pvp-hit { 25% { transform: translateX(-7px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-3px); } }
-@keyframes pvp-spark { from { opacity: 1; transform: rotate(45deg) scale(.4); } to { opacity: 0; transform: rotate(45deg) scale(1.5); } }
+@keyframes pvp-strike { 0% { transform: none; } 24%, 67% { transform: translateX(calc(-6% * var(--direction))) scale(1.03, .94); } 95%, 100% { transform: translateX(calc(100% * var(--strike-distance) * var(--direction))); } }
+@keyframes pvp-return { from { transform: translateX(calc(100% * var(--strike-distance) * var(--direction))); } to { transform: none; } }
+@keyframes pvp-speed { 0%, 66% { opacity: 0; } 67%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes pvp-ward-build { 0% { opacity: 0; transform: scale(.6); } 36%, 100% { opacity: 1; transform: scale(1); } }
+@keyframes pvp-ward-contact { 0% { opacity: 1; transform: scale(1); } 35% { opacity: 1; transform: scale(.85, 1.1); } 100% { opacity: 0; transform: scale(1.12); } }
+@keyframes pvp-gather { from { opacity: 1; transform: translate(var(--spark-x), var(--spark-y)); } to { opacity: 0; transform: translate(0, 0); } }
+@keyframes pvp-dart { 0%, 42% { opacity: 0; transform: translate(0, 0); } 43% { opacity: 1; transform: translate(0, 0); } 71% { opacity: 1; transform: translate(calc(var(--travel-x) * .5 + var(--arc-x)), calc(var(--travel-y) * .5 + var(--arc-y))); } 95%, 100% { opacity: 1; transform: translate(var(--travel-x), var(--travel-y)); } }
+@keyframes pvp-recoil { 0%, 22% { transform: none; } 45% { transform: translateX(calc(-8px * var(--direction))); } 100% { transform: none; } }
+@keyframes pvp-recoil-light { 0%, 22% { transform: none; } 45% { transform: translateX(calc(-4px * var(--direction))); } 100% { transform: none; } }
+@keyframes pvp-hit-mark { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pvp-fragment { from { transform: none; } to { transform: translate(var(--fragment-x, -15px), var(--fragment-y, -12px)); } }
 @keyframes pvp-float { from { opacity: 0; transform: translate(-50%, 8px); } 30% { opacity: 1; } to { opacity: 1; transform: translate(-50%, -8px); } }
 @media (max-width: 760px) {
   .pvp-hall { padding: 10px; }
@@ -229,6 +264,7 @@
 @media (prefers-reduced-motion: reduce) {
   .pvp-hall *, .pvp-hall *::before, .pvp-hall *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .pvp-projectile { display: none !important; }
+  .pvp-vfx-strike, .pvp-vfx-charge { display: none !important; }
   .pvp-damage { transform: translateX(-50%); }
   .pvp-fighter.is-knocked-out .pvp-sprite { transform: none; opacity: .5; filter: grayscale(1); }
 }

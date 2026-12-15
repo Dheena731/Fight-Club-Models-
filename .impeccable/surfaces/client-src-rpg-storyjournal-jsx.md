@@ -26,3 +26,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 ## Constraints
 
 Preserve version 3 saves, map revision 2, all keys and historical walkability. Chapters use committed flags, with strict prerequisites and one-of-two choices; temporary conversations and mechanisms can be restarted. Keep older errands, transport, Almanac, duels and model Arena flows accessible. No additional dependencies or shipping raster assets. Check desktop, 390px and 320px with actual dialogue choices, next-lead tracking, chapter rewards and reload.
+
+## Quest-following extension — 2026-11-16
+
+Journal tracking now records one chosen quest with the Journey. Its route and objective follow the next available step; the chosen Edda sketch stays selected until recorded. The same native action button shows Tracking, manual map selections replace the pin, and completion clears it. Preserve the first-viewport next-lead action and existing journal hierarchy. Verification adds step transitions, reloads, manual replacement, unordered sketches, completion and nested local-mode return without changing the visual system.

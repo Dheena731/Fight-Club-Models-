@@ -1,3 +1,5 @@
+import '@fontsource/bebas-neue/latin-400.css';
+import '@fontsource/pixelify-sans/latin-400.css';
 import { useEffect, useRef, useState } from 'react';
 import { Application, Assets, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js';
 import { ADVENTURE_REGIONS, terrainAt, TRAVERSAL_DURATION_MS } from '../../../shared/rpg/adventureContent.js';
@@ -775,7 +777,79 @@ function advanceCrossing(scene, current, reduced, delta) {
   return link.id;
 }
 
-export default function AdventureScene({ state, motion = {}, onTraversalEnd }) {
+export default function AdventureScene(props) {
+  const [classic, setClassic] = useState(false);
+  if (classic) return <ClassicField {...props} />;
+  return <ValleyField {...props} fallback={() => setClassic(true)} />;
+}
+
+function ValleyField({ state, motion, onTraversalEnd, onZoom, fallback }) {
+  const canvas = useRef(null);
+  const latest = useRef();
+  latest.current = { state, motion, onTraversalEnd, onZoom, fallback };
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const surface = canvas.current;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const events = new AbortController();
+    const { signal } = events;
+    let field, frame, last = 0, dirty = true, focused = true;
+    const observer = new ResizeObserver(() => { dirty = true; });
+    observer.observe(surface);
+    const fail = error => {
+      if (signal.aborted) return;
+      console.warn('Using the classic field renderer', error);
+      latest.current.fallback();
+    };
+    surface.addEventListener('webglcontextlost', fail, { signal });
+    window.addEventListener('blur', () => { focused = false; }, { signal });
+    window.addEventListener('focus', () => { focused = true; last = 0; }, { signal });
+    document.addEventListener('visibilitychange', () => { last = 0; }, { signal });
+
+    function draw(now) {
+      const current = latest.current;
+      if (!dirty && (document.hidden || !focused || current.motion.paused)) last = 0;
+      else if (dirty || now - last >= 1000 / 60 - 1) {
+        const dt = last ? Math.min(now - last, 110) : 0;
+        last = now;
+        if (dirty) {
+          const w = surface.clientWidth, h = surface.clientHeight;
+          const ratio = Math.min(1, (field.software ? 900 : 1720) / Math.max(w, h));
+          surface.width = Math.max(1, Math.round(w * ratio));
+          surface.height = Math.max(1, Math.round(h * ratio));
+          dirty = false;
+        }
+        try {
+          const completed = field.draw(current.state, current.motion, dt, calm.matches);
+          if (completed) current.onTraversalEnd(completed);
+        } catch (error) { fail(error); return; }
+      }
+      frame = requestAnimationFrame(draw);
+    }
+
+    import('./lab/scene.js').then(({ createField }) => {
+      if (signal.aborted) return;
+      field = createField(surface, delta => latest.current.onZoom?.(delta));
+      draw(performance.now());
+      setReady(true);
+    }).catch(fail);
+    return () => {
+      events.abort();
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      field?.dispose();
+    };
+  }, []);
+
+  return <div className="journey-world-canvas" role="group" tabIndex={-1}
+    aria-label={`${ADVENTURE_REGIONS[state.locationId].name}. Trainer at column ${state.x}, row ${state.y}. Drag to turn the view, double-click to reset it.`}>
+    <canvas ref={canvas} data-field="lab" aria-hidden="true" style={{ width: '100%', height: '100%', touchAction: 'none', cursor: 'grab', imageRendering: 'pixelated' }} />
+    {!ready && <div className="journey-scene-loading" role="status">Unfolding the map…</div>}
+  </div>;
+}
+
+function ClassicField({ state, motion = {}, onTraversalEnd }) {
   const hostRef = useRef(null); const appRef = useRef(null); const sceneRef = useRef(null); const stateRef = useRef(state);
   const motionRef = useRef(motion); const focusedRef = useRef(true);
   const traversalEndRef = useRef(onTraversalEnd); traversalEndRef.current = onTraversalEnd;
@@ -803,6 +877,7 @@ export default function AdventureScene({ state, motion = {}, onTraversalEnd }) {
           if (disposed || !hostRef.current) return;
           app.renderer.resize(Math.max(1, hostRef.current.clientWidth), Math.max(1, hostRef.current.clientHeight));
           app.canvas.style.width = '100%'; app.canvas.style.height = '100%';
+          if (sceneRef.current) app.render();
         };
         observer = new ResizeObserver(resize); observer.observe(hostRef.current);
         const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -919,6 +994,7 @@ export default function AdventureScene({ state, motion = {}, onTraversalEnd }) {
       scene.cameraY = cameraAxis(scene.player.y, scene.height, appRef.current.screen.height / zoom);
       scene.world.position.set(Math.round(appRef.current.screen.width / 2 - scene.cameraX * zoom), Math.round(appRef.current.screen.height / 2 - scene.cameraY * zoom));
       sceneRef.current = scene; appRef.current.stage.addChild(scene.world);
+      appRef.current.render();
     });
     return () => { cancelled = true; };
   }, [ready, state.locationId, state.activeId, milestoneKey]);

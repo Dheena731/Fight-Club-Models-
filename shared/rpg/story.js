@@ -16,7 +16,12 @@ export const storyProgress = state => state.mode === 'journey' ? STORY_CHAPTERS.
 export const sideStoryProgress = state => state.mode === 'journey' ? STORY_SIDE_QUESTS.map(q=>progress(state,q)) : [];
 export const currentStory = state => storyProgress(state).find(q=>!q.locked && !q.complete) || null;
 export const storyLead = state => currentStory(state)?.next || sideStoryProgress(state).find(q=>q.started&&!q.complete)?.next || null;
-export const activeStoryStage = (state, object) => [...storyProgress(state),...sideStoryProgress(state)].flatMap(q=>q.leads).find(step=>step.regionId===state.locationId && step.objectId===object.id) || null;
+export function activeStoryStage(state, object) {
+ const quests = [...storyProgress(state), ...sideStoryProgress(state)];
+ const matches = step => step.regionId === state.locationId && step.objectId === object.id;
+ return quests.find(quest => quest.id === state.trackedQuest?.id)?.leads.find(matches)
+  || quests.flatMap(quest => quest.leads).find(matches) || null;
+}
 export function validStoryFlags(flags) {
  for (const chapter of STORY_CHAPTERS) {
   if (chapter.steps.some((s,i)=>flags[s.flag] && (!flags[chapter.requiresFlag] || chapter.steps.slice(0,i).some(p=>!flags[p.flag])))) return false;

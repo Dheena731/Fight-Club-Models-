@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { newPlaybackTurns } from './playback.js';
+import { newPlaybackTurns, playbackHp } from './playback.js';
 const room = (history = [], match = 1) => ({ code: 'ROOM', match, players: [{ hp: 40, energy: 3 }, { hp: 38, energy: 4 }], duel: { history } });
 const turns = [
   { turn: 1, choices: ['overcharge', 'ward'], damage: [0, 7], hp: [40, 31] },
@@ -23,4 +23,12 @@ test('keeps authoritative HP for a knockout and a double knockout', () => {
   const double = { ...ko, hp: [0, 0] };
   assert.deepEqual(newPlaybackTurns(room(turns), room([...turns, ko]))[0].hp, [15, 0]);
   assert.deepEqual(newPlaybackTurns(room(turns), room([...turns, double]))[0].hp, [0, 0]);
+});
+test('interpolates HP with exact endpoints and clamps progress and health', () => {
+  assert.equal(playbackHp(40, 23, 0), 40);
+  assert.equal(playbackHp(40, 23, 0.5), 32);
+  assert.equal(playbackHp(40, 23, 1), 23);
+  assert.equal(playbackHp(40, 0, 2), 0);
+  assert.equal(playbackHp(45, 0, -1), 40);
+  assert.equal(playbackHp(31, 31, 0.5), 31);
 });

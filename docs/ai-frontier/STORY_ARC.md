@@ -26,7 +26,7 @@ Ten authored stages conclude the arc. Completion restores the team, grants 25 XP
 | A Ribbon for Home | Pip at the weaver’s house | Carry ribbons to the orchard meeting tree and return to hear Pip’s response |
 | A Letter in the Sky | Veya at Starfall Study | Place her letter in the Sunward delivery satchel and return to her |
 
-Each personal quest grants 10 team XP and one Field Tonic once. These requests are available independently of the later chapters. Where a main-story stage shares the same person or landmark, its current conversation takes precedence; the personal action remains available on the next interaction.
+Each personal quest grants 10 team XP and one Field Tonic once. These requests are available independently of the later chapters. A pinned personal request takes precedence when the same resident also has a main-story conversation. After the request is completed, the next interaction returns to the story. Without a pin, main-story conversations retain their existing priority.
 
 Eight residents have repeatable conversation topics: Mara, Toma, Bela, Orrin, Edda, Pip, Veya and Lio. Replies refer to the trainer’s completed work and saved chapter decisions. Talking repeatedly grants no XP or supplies. Sela’s original lens quest, the town errands and companion recruitment remain accessible.
 
@@ -51,3 +51,9 @@ Save version 3, map revision 2, chapter identity and browser keys remain stable.
 All new objects are passable, preserving previously valid coordinates. Chapter and personal rewards are granted once. Practice, Circuit, trainer duels and model Arena remain separate from story progression. Rewards are local and unverified.
 
 This is an expanded authored valley. Real-time resident schedules, new continents, cloud saves and shared-world simulation are not implemented.
+
+## Completed browser verification
+
+The resumed walkthrough completed both later chapters, all three personal quests, branching conversations, mechanism resets, guardian retreat/retry and battle reload, chapter reward ownership, Locker equipment and reload. The first Lantern Signal homecoming was seeded; later chapter and personal quest progress was earned through the UI. A separate validated fixture verified Veya’s shared letter and Stars-choice interaction.
+
+Chapter journals, decisions and mechanisms were checked at desktop and phone widths. Reloading pending chapter rewards and resizing with the modal open preserves the rendered world behind the dialog. Independent review returned ship for the reviewed story and quest-tracking surfaces. Reports and captures remain local in .cache/qa/story/ and .cache/qa/quest-tracking/.

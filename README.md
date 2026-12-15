@@ -1,85 +1,122 @@
 # Cogimon
 
-An AI creature companion adventure in a browser, with warm GBA-style pixel visuals, three connected story chapters beginning with **The Lantern Signal**, and an optional live AI model arena. The adventure is original fiction; its character stats are game flavor, not measured model performance. [Development blueprint](docs/ai-frontier/README.md).
+Choose a creature companion, follow a fading lantern signal across the valley, and challenge a friend to a turn-based duel. Cogimon is a browser RPG with **three story chapters, seven outdoor regions, and ten interiors**. You can play the adventure and duel friends without an AI provider key.
 
-The GBA companion redesign is being implemented against the [complete progression plan](docs/ai-frontier/PROGRESSION_PLAN.md), with checkpoint evidence in the [work log](docs/ai-frontier/WORK_LOG.md).
+![A trainer and Emberquill exploring the stalls and fountain on Market Street in Frontier Crossing](docs/screenshots/market.png)
 
-## Playable modes
+[Run locally](#run-locally) · [First quest](#your-first-quest) · [Controls](#controls) · [Trainer duels](#trainer-duels) · [Save data](#save-data) · [Development](#development)
 
-- **Journey:** name your trainer, inspect three original starter companions, cross an authored town/forest/Archive, recruit Mossback, restore a relay and defeat the Archive Warden. Keyboard, touch and browser-standard gamepad controls are supported; versioned progress saves locally with legacy-save import.
-- **Later chapters:** finish the Lantern Signal, then investigate **The River Remembers** and answer **The Night of Returning Stars**. Two saved dialogue decisions, two new guardians, three personal quests and repeatable resident conversations extend the journey. Open Journal → Story or Neighbors. [Story arc and compatibility](docs/ai-frontier/STORY_ARC.md).
-- **Valley Almanac:** five independent regional fieldworks, three guardian encounters and six collectible stamps connect the existing valley. Restore moss circuits, solar mirrors, river sluices, pollinator gardens and a fallen-star chart; finish the Lantern Signal and return for the festival and Locker rewards. Open Journal → Valley Almanac. [Expansion and project analysis](docs/ai-frontier/VALLEY_ALMANAC.md).
-- **Practice:** repeatable, deterministic creature combat without changing Journey XP or unlocks.
-- **Rival Circuit:** three local rival encounters with recovery and a separate local record. No provider key required.
-- **Trainer duels:** two human trainers create/join an invite room and choose simultaneous creature moves. A handheld-style battlefield plays move reveals, lunges, shields, energy pulses, hit reactions, HP drain and knockouts using original companion art. All starters use equal server-controlled stats; Journey rewards stay separate. The local server must be running. [Duel rules, animation sequence and hosting limits](docs/ai-frontier/PVP.md).
-- **Locker:** equip earned Lantern cosmetics, a title and up to three badges; preview the arena entrance without making a model call. These rewards remain local/unverified.
-- **Live model arena:** enter from Frontier Crossing to play Roast, Prompt-Injection, or Impersonation matches using your own provider credentials. This is separate from RPG combat and may incur provider charges.
+## Run locally
 
-The three-chapter Journey is a bounded adventure through the authored valley. A lore codex separates sourced AI history from invented game abilities. Shared-world multiplayer, ranked play, further chapters, deeper RPG combat, and a fully reviewed BYOK challenge system remain planned. See the [roadmap](docs/ai-frontier/ROADMAP.md).
+Use **Node.js 24 or newer**, npm, and a browser with WebGL 2 for the full field renderer. The following commands check out the branch that contains the open-world game.
 
-PixiJS renders exploration and the arena; React owns readable HUD, dialogue, controls, and menus.
-
-The pixel presentation covers the whole game, including instructions, settings, save dialogs and provider setup. Pixelify Sans is bundled locally; the game does not require a font service.
-
-Move with the arrow keys or WASD; hold Shift to run. E or Space interacts, J opens the Journal, T opens Team, I opens Pack, and Escape closes menus. On a standard gamepad, use the left stick or D-pad to move or choose, A to confirm/interact, B to return, X to run, and Start for the game menu. Touch controls remain visible. Physical-controller and phone validation remain release checks.
-
-Runtime artwork uses lossless WebP, with the original PNGs and provenance retained. The release-polish checkpoint and its validation limits are recorded in the [work log](docs/ai-frontier/WORK_LOG.md#2026-11-05--current-chapter-release-polish).
-
-Cogimon is the product brand. The repository name `Fight-Club-Models-`, `docs/ai-frontier` paths and legacy browser keys remain stable: `ai-frontier:adventure:v3`, `ai-frontier:circuit:v1`, `ai-frontier:profile:v1`, `ai-frontier:save:v2`, `ai-frontier:save:v1` and `aba:theme`. The rebrand preserves existing progress and preferences; obsolete `aba:provider-keys` entries still receive the documented credential cleanup.
-
-## Save backup & restore
-
-Open **Field Guide → Save Data** at the title screen to download or restore `cogimon-journey.json`. The in-game menu also offers a backup of your current Journey, including the protected Journey when playing Practice or Circuit.
-
-Backups include Journey progress, local Locker cosmetics/loadout and the best Circuit record. Provider keys, model conversations and browser settings are excluded. File selection only previews; replacement requires confirmation. A better existing Circuit record is kept. Close other Cogimon tabs before restoring; stale Journey autosaves are rejected.
-
-This is a local, editable backup, not cloud sync or proof of verified achievements. Keep a backup before replacing saves. See the [save-data plan and recovery boundaries](docs/ai-frontier/SAVE_DATA_PLAN.md).
-
-## Stack
-
-- Client: React, Vite, Tailwind, Framer Motion, PixiJS 8
-- Server: Node.js and Express with SSE battle streaming
-- Providers: Anthropic, OpenAI, Google Gemini, and registry-backed OpenAI-compatible providers
-- Tests: Node's built-in test runner, with a browser walkthrough of the chapter
-
-## Setup
-
-```bash
-cp .env.example .env
-npm run install:all
+```sh
+git clone --branch codex/gba-redesign-plan https://github.com/Dheena731/Fight-Club-Models-.git
+cd Fight-Club-Models-
+npm ci
+npm --prefix client ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. The API runs on `http://localhost:8787`.
+Open the **Local** URL printed by Vite, usually [localhost:5173](http://localhost:5173). The same command starts the Express server on [localhost:8787](http://localhost:8787/api/health). No `.env` file is required for Journey, Practice, Rival Circuit, or Trainer duels.
 
-Useful checks:
+If the client port is busy, Vite may choose another one. If the API port is busy, set `API_PORT` in the shell before starting both processes so the Vite proxy and Express agree. For example, in PowerShell run `$env:API_PORT = '8788'` followed by `npm run dev`.
 
-```bash
-npm test
-npm --prefix client run lint
-npm --prefix client run build
-```
+## Your first quest
 
-## API
+1. Select **Begin Journey** and choose a trainer name. Pick **Emberquill** for defense, **Kitewhisk** for speed, or **Duplet** for recall.
+2. From Market Street, head west to the old lantern in Frontier Crossing. Face **Mara the Keeper** and interact to begin **The Lantern Signal**.
+3. Open **Journal → Story** and select **Track next step**. The objective follows the quest as you finish each step. Open **Map** to see the route and any locked crossings.
+4. Explore at your own pace. Repairing the mill reopens the ferry, and returning Sela’s lens unlocks the Beacon Lift.
 
-A fighter is either a built-in spec such as `{ "id": "claude", "apiKey": "..." }`, or a custom registry provider spec such as `{ "provider": "openrouter", "model": "...", "apiKey": "..." }`.
+| Field menu | Valley routes |
+| --- | --- |
+| ![Field menu with the pack, team, journal, Locker, save, and battle options](docs/screenshots/menu.png) | ![Field map showing the seven regions and connections between them](docs/screenshots/map.png) |
 
-- `GET /api/health` - liveness
-- `GET /api/battle/meta` - roster, modes, and providers
-- `POST /api/model/health-check` - preflight the exact fighter spec
-- `POST /api/battle` - return a complete match
-- `POST /api/battle/stream` - stream `turn:a`, `turn:b`, `verdict`, and `end` events
+After the lantern quest, continue with **The River Remembers** and **The Night of Returning Stars**. The Journal also holds personal quests under **Neighbors** and five regional projects under **Valley Almanac**. Collect six stamps to light the festival lantern. Equip earned cosmetics, titles, and badges in the **Locker**.
 
-Battle requests accept `fighterAId`, `fighterBId`, `mode`, `rounds`, `topic`, and a `cards` array.
+## Controls
 
-## Keys, cost, and security
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Walk | Arrow keys or **WASD** | Hold a direction or slide across the D-pad |
+| Run | Hold **Shift** | Toggle **Run** |
+| Talk, inspect, collect, or enter | **E** | Tap the action beside Run |
+| Jump, climb, or drop | Face a marked crossing and press **Space** | Tap the crossing action when it appears |
+| Turn or tilt the camera | Drag the field | Drag the field |
+| Reset the view angle | Double-click | Double-tap |
+| Zoom | Mouse wheel or **Menu → Zoom** | **Menu → Zoom** |
+| Map, Journal, Team, Pack, Locker | **M**, **J**, **T**, **I**, **L** | Use the shortcuts or open **Menu** |
+| Open or close the field menu | **Esc** | **Menu** or **Back** |
 
-- Keys live in browser memory only; refresh or return to the world disconnects them. Previous local/session key copies are removed on boot. Never put a real key in screenshots or bug reports.
-- Requests pass through the Express battle proxy. New provider calls stop when a client disconnects, but an in-flight call may still be billable.
-- Built-in providers ignore client endpoint overrides.
-- Arbitrary custom model URLs are disabled by default. If explicitly enabled for a controlled deployment, only HTTPS public endpoints are accepted unless private URLs are separately enabled.
-- Model output is sanitized before being fed to the next fighter.
-- Scores come from two anonymized fighter-judges; one provider may fail, but two failures stop the match instead of fabricating a draw.
-- A three-round match uses up to 12 battle model calls, plus one preflight call for each selected provider. The arena has not completed the full Phase 4 security/cost review.
+On a browser-standard gamepad, move or navigate with the left stick or D-pad. Use **A** to confirm or interact, **B** to go back, **X** to run, **Y** to traverse, and **Start** to open the field menu. Button labels follow the Xbox layout.
 
-See [GAME_DESIGN.md](GAME_DESIGN.md), [DESIGN.md](DESIGN.md), and [MARKETING.md](MARKETING.md) for the product direction.
+The field menu also controls sound, which starts muted. The game respects the browser’s reduced-motion preference.
+
+## Battles
+
+**Journey** encounters use your traveling team. **Practice** offers repeatable fights, and **Rival Circuit** challenges you to beat three local rivals. Both keep your Journey progress separate. The Circuit keeps its own best record.
+
+### Trainer duels
+
+1. Open **Trainer duels** from the title screen or field menu. Choose a trainer name and companion, then open an invite room.
+2. Share the invite code or link with one friend. Your friend can enter the code and choose **Join friend**.
+3. Both players secretly lock a move. The server resolves the two moves together. Both players must agree to a rematch.
+
+Every duel companion starts with **40 HP and 3 energy**. Journey levels and equipment give no advantage. Strike builds energy, Ward blocks damage, and Overcharge spends energy for a stronger hit.
+
+**Both players must reach the same server.** For a local test, open a second browser profile on the host computer. A localhost invite only works on that computer. For remote play, use a reachable deployment with the client origin allowed by the server. Rooms live in one server process and disappear when it restarts. See [duel rules, reconnection, and hosting](docs/ai-frontier/PVP.md).
+
+### Optional live model arena
+
+Open **Menu → Visit Live Arena** to run Roast, Prompt-Injection, or Impersonation matches between AI models. This mode uses your own provider credentials and can incur charges. Creature stats are fictional and do not measure model performance.
+
+Keys stay in browser memory while connected and pass through the Express proxy to the selected providers. Use a server you trust. Never commit a key or share it in screenshots. Disconnecting stops subsequent calls, but providers may still charge for requests already in flight. See [credential handling and cost limits](docs/ai-frontier/AI_AND_SECURITY.md) and [model compatibility](docs/ai-frontier/MODEL_COMPATIBILITY.md).
+
+## Save data
+
+Journey autosaves in the current browser profile. **The hostname and port are part of the save location.** If Continue disappears after a restart, check that you opened the same address and profile before starting over.
+
+- **Back up** through **Menu → Save Data** or **Field Guide → Save Data** on the title screen. Keep the downloaded `cogimon-journey.json` before moving devices, changing ports, or clearing browser data.
+- **Restore** from **Field Guide → Save Data**. Close other Cogimon tabs, preview the file, and confirm replacement. A better existing Circuit record is preserved.
+- Backups include Journey progress, the pinned quest, Locker loadout, and Circuit record. They exclude provider keys, conversations, and browser settings. A manual map destination replaces a quest pin and lasts for the current session.
+
+See [quest tracking](docs/ai-frontier/QUEST_TRACKING.md) and [save compatibility and recovery](docs/ai-frontier/SAVE_DATA_PLAN.md).
+
+## Development
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the game client and API together |
+| `npm test` | Run the Node test suite |
+| `npm run lint` | Check client code with ESLint |
+| `npm run build` | Build the Vite client into `client/dist` |
+| `npm run check` | Run tests, lint, and production build |
+| `npm run audit` | Audit the root and client dependencies |
+
+### Project layout
+
+- [`client/src/rpg/`](client/src/rpg/) contains the React game screens, controls, dialogue, maps, and battle presentation.
+- [`client/src/rpg/lab/`](client/src/rpg/lab/) combines a Three.js orthographic camera and actor transforms with the Lab Wars sprite-stack renderer. PixiJS provides the classic field fallback. See [field rendering](docs/ai-frontier/LAB_WORLD.md) and the [sprite-stack engine’s MIT license](client/vendor/sprite-stack-engine/LICENSE).
+- [`shared/rpg/`](shared/rpg/) owns authored regions, movement rules, quests, combat, and save validation.
+- [`server/`](server/) hosts the Express API, invite rooms, provider adapters, and streamed model matches.
+
+<details>
+<summary>Local API reference</summary>
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/health` | Server liveness |
+| `GET /api/battle/meta` | Model roster, modes, and providers |
+| `POST /api/model/health-check` | Check the selected provider and model |
+| `POST /api/battle` | Return a completed model match |
+| `POST /api/battle/stream` | Stream match events over server-sent events |
+| `/api/pvp` | [Invite room and turn endpoints](docs/ai-frontier/PVP.md#integration-contract) |
+
+The model routes can make billable calls. Use the health endpoint to check that the server is running without contacting a model provider.
+
+</details>
+
+### Further reading
+
+[Story and choices](docs/ai-frontier/STORY_ARC.md) · [Valley Almanac](docs/ai-frontier/VALLEY_ALMANAC.md) · [Design notes](DESIGN.md) · [Roadmap](docs/ai-frontier/ROADMAP.md) · [Development log](docs/ai-frontier/WORK_LOG.md)

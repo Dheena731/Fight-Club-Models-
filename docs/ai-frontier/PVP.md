@@ -38,14 +38,18 @@ Newly revealed turns play in a 2.05-second sequence:
 
 | Beat | Duration | Feedback |
 |---|---:|---|
-| Reveal | 550 ms | Both completed move choices appear in the dialogue. |
-| Action | 550 ms | Signal Strike lunges, Ward raises a barrier, and Overcharge sends an energy pulse across the field. |
-| Impact | 650 ms | Actual damage triggers a hit reaction and HP drain; a complete block keeps its barrier and shows “Blocked.” |
+| Reveal | 550 ms | Each HUD names its revealed move; dialogue uses separate You and Foe lines. |
+| Action | 550 ms | Signal Strike rocks back and snaps forward with speed streaks. Ward builds a faceted shield. Overcharge gathers sparks, then fires a tapered bolt. |
+| Impact | 650 ms | Both HP bars and counters drain together over 450 ms, then hold at the server result. A complete block keeps its HP and shows “Blocked.” |
 | Settle | 300 ms | Knocked-out companions faint before the result and rematch controls appear. |
 
-Moves still resolve simultaneously on the server. The client delays only their presentation and disables move selection during playback. The next turn's server deadline continues running. `playback.js` queues unseen completed history entries using the room code and match number; repeated polls do not replay a turn, initial reconnection shows the current settled state, and a rematch clears the old sequence. HP and damage always come from server history. Energy presentation uses the shared move costs and recovery values while catching up across several turns. The battlefield-relative energy projectile travels to the opponent; Ward, hit and faint feedback reflect the resolved result. Unrevealed opponent choices are never used.
+Moves still resolve simultaneously on the server. The client delays only their presentation and disables move selection during playback. The next turn's server deadline continues running. `playback.js` queues unseen completed history entries using the room code and match number; repeated polls do not replay a turn, initial reconnection shows the current settled state, and a rematch clears the old sequence. HP and damage always come from server history. Energy presentation uses the shared move costs and recovery values while catching up across several turns. Unrevealed opponent choices are never used.
 
-Reduced motion retains move narration, barrier, damage labels, HP values and result while removing travel, shaking and floating movement. The layout is checked at 320×568, 390×844, 844×390 and 1280×800. Timeout and forfeit results without a newly completed turn do not invent an attack.
+Contact effects use the incoming move: Strike makes short slashes, Ward a small teal contact fleck, and Overcharge a pixel burst with fragments. A full block compresses the shield without striking or shaking the body; a partial block adds lighter recoil. Projectile endpoints and local effects share pose-specific torso anchors for each starter's front and back art. Endpoints account for a Strike receiver's forward pose, and opposing bolts take separate lanes before reaching their targets. The HUD stays stationary throughout.
+
+Reduced motion retains move narration, barrier, damage labels, HP values and result while removing travel, shaking and floating movement; HP snaps directly to the result. Changing this preference during a countdown completes it without rewinding. The layout is checked at 320×568, 390×844, 844×390 and 1280×800. Timeout and forfeit results without a newly completed turn do not invent an attack.
+
+Battle sound is off by default. Enable it in **Guide → Battle sound** using the existing game sound preference. Move selection has a short cue; each revealed turn has one impact cue. Initial room loads, reconnects, repeated polls and hidden-tab impacts are silent. Muting stops the existing sound system immediately.
 
 ### Project boundaries
 

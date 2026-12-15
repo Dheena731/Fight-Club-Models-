@@ -1,3 +1,4 @@
+import { resolveTrackedQuest } from './questTracking.js';
 import { sideStoryProgress, storyLead } from './story.js';
 import { ADVENTURE_REGIONS } from './adventureContent.js';
 import { exitLocked, regionObjects, worldProjectProgress, valleyProgress } from './adventure.js';
@@ -6,6 +7,8 @@ export function mapLandmarks(state, regionId) {
   const publicLeads = [...worldProjectProgress(state), ...valleyProgress(state)].filter(project => !project.complete && (project.targetRegionId || project.regionId) === regionId).map(project => project.objectId);
   const storyTargets = [storyLead(state), ...sideStoryProgress(state).filter(quest => !quest.complete && quest.available !== false && !quest.locked).flatMap(quest => quest.leads?.length ? quest.leads : [quest.next])].filter(Boolean);
   publicLeads.push(...storyTargets.filter(lead => lead.regionId === regionId).map(lead => lead.objectId));
+  const trackedLead = resolveTrackedQuest(state, state.trackedQuest)?.next;
+  if (trackedLead?.regionId === regionId) publicLeads.push(trackedLead.objectId);
   if (regionId === 'frontier') publicLeads.push('almanac-board', 'festival-lantern');
   return regionObjects({ ...state, locationId: regionId }).filter(object =>
     (state.discoveries.includes(regionId) || publicLeads.includes(object.id)) &&

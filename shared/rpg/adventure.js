@@ -1,3 +1,4 @@
+import { OPENING_STEPS, normalizeTrackedQuest, resolveTrackedQuest } from './questTracking.js';
 import { STORY_CHAPTERS, STORY_PUZZLES } from './storyContent.js';
 import { storyLead, activeStoryStage } from './story.js';
 import { ADVENTURE_REGIONS, CHAPTER_ID, CIRCUIT_IDS, COMPANIONS, ENCOUNTERS, EXPLORATION_FLAG_IDS, FLAG_IDS, ITEMS, LAMP_CHOICES, MAP_REVISION, MAX_BATTLE_TURNS, MOVES, QUESTS, RELAY_SEQUENCE, STARTER_IDS, WORLD_PROJECTS, terrainAt } from './adventureContent.js';
@@ -26,7 +27,7 @@ export function createAdventure({ trainerName = 'Trainer', starterId = STARTER_I
     inventory: { potion: 3, ether: 2, 'signal-shard': 0, 'clear-circuit': 0, 'lantern-emblem': 0, 'keeper-lens': 0 },
     discoveries: ['frontier'], battle: null, result: null, dialogue: null,
     puzzle: null, transition: null, traversal: null, circuit: { index: 0, wins: 0, completed: false, bestWins: 0 },
-    returnJourney: null, legacy: null, message: 'The valley roads are open. Mara’s lantern quest can wait.',
+    returnJourney: null, trackedQuest: null, legacy: null, message: 'The valley roads are open. Mara’s lantern quest can wait.',
   };
   return mode === 'journey' ? state : beginBattle(state, mode === 'practice' ? 'practice-wisp' : CIRCUIT_IDS[0]);
 }
@@ -61,8 +62,7 @@ export const valleyProgress = state => {
     const next = project.steps.find(stage => !state.flags[stage.flag]);
     return { ...project, complete: state.flags[project.flag], started: project.steps.some(stage => state.flags[stage.flag]), regionId: project.regionId, targetRegionId: next?.regionId, objectId: next?.objectId, objective: next?.objective || 'Stamp earned.' };
   });
-  const locations = [['frontier', 'guide'], ['grove', 'shard'], ['grove', 'static'], ['archive', 'archive-note'], ['archive', 'relay'], ['archive', 'guardian'], ['frontier', 'guide']];
-  const steps = QUESTS.map((quest, index) => ({ flag: quest.flag, objective: quest.objective, regionId: locations[index][0], objectId: locations[index][1] }));
+  const steps = OPENING_STEPS;
   const next = steps.find(stage => !state.flags[stage.flag]);
   return [...projects, { id: 'archive', name: 'Archive', description: 'Bring the Lantern Signal home.', flag: 'questComplete', steps, complete: state.flags.questComplete, started: state.flags.questStarted, regionId: 'archive', targetRegionId: next?.regionId, objectId: next?.objectId, objective: next?.objective || 'Stamp earned.' }];
 };
@@ -370,10 +370,16 @@ function interact(state) {
   }
 }
 
-export function adventureReducer(state, action) {
+function reduceAdventure(state, action) {
   if (!action || typeof action.type !== 'string') return state;
   if (state.traversal && action.type !== 'END_TRAVERSAL') return state;
   switch (action.type) {
+    case 'TRACK_QUEST': {
+      if (state.mode !== 'journey' || state.battle || state.result || state.dialogue || state.puzzle || state.transition) return state;
+      const pin = normalizeTrackedQuest(state, { id: action.id, ...(action.stageFlag === undefined ? {} : { stageFlag: action.stageFlag }) });
+      return pin && (!action.stageFlag || resolveTrackedQuest(state, pin).leads.some(lead => lead.flag === action.stageFlag)) ? { ...state, trackedQuest: pin } : state;
+    }
+    case 'CLEAR_TRACKED_QUEST': return state.mode === 'journey' && state.trackedQuest ? { ...state, trackedQuest: null } : state;
     case 'TRAVERSE': {
       const link = availableTraversal(state);
       if (!link || action.id !== undefined && action.id !== link.id) return state;
@@ -477,4 +483,9 @@ export function adventureReducer(state, action) {
     }
     default: return state;
   }
+}
+
+export function adventureReducer(state, action) {
+  const next = reduceAdventure(state, action);
+  return next.mode === 'journey' && next.trackedQuest && normalizeTrackedQuest(next, next.trackedQuest) === null ? { ...next, trackedQuest: null } : next;
 }

@@ -1,3 +1,4 @@
+import { normalizeTrackedQuest } from './questTracking.js';
 import { STORY_FLAG_IDS } from './storyContent.js';
 import { validStoryFlags } from './story.js';
 import { ADVENTURE_REGIONS, CHAPTER_ID, CIRCUIT_IDS, ENCOUNTERS, EXPLORATION_FLAG_IDS, FLAG_IDS, ITEMS, MAP_REVISION, MAX_BATTLE_TURNS, STARTER_IDS, SUNWARD_FLAG_IDS } from './adventureContent.js';
@@ -145,6 +146,9 @@ function readV3(value, nested = false) {
     discoveries: [...new Set(value.discoveries)], circuit: { index: circuit.index, wins: circuit.wins, completed: circuit.completed, bestWins: circuit.bestWins },
     message: 'Welcome back to the Frontier.',
   };
+  const pin = normalizeTrackedQuest(state, owns(value, 'trackedQuest') ? value.trackedQuest : null);
+  if (pin === undefined || value.mode !== 'journey' && pin !== null) return null;
+  state.trackedQuest = pin;
   if (!isAdventureWalkable(state, state.x, state.y)) return null;
   if (value.legacy != null) {
     if (value.mode !== 'journey') return null;
@@ -210,6 +214,7 @@ function project(state, nested = false) {
     battle: state.battle ? { encounterId: state.battle.encounterId, enemyHp: state.battle.enemy.hp, turn: state.battle.turn } : null,
     pendingResult: state.result ? { outcome: state.result.outcome, encounterId: state.result.encounterId } : null,
     returnJourney: !nested && state.returnJourney ? project(state.returnJourney, true) : null,
+    trackedQuest: state.mode === 'journey' ? normalizeTrackedQuest(state, state.trackedQuest ?? null) : null,
     legacy: state.legacy ? legacyHistory(state.legacy) : null,
   };
 }

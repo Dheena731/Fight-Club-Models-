@@ -233,3 +233,19 @@ Validation: **219/219 tests**, full lint, final production build and diff whites
 Fresh finish review requested visible mobile actions, then two-column spacing at 320px. Both were scored resolved; the final **ship** verdict is scoped to that fix list. The documentation review verified the inherited visual system and feature claims; DESIGN.md was preserved. Its already absent design sidecar was reported without repair. Reports, captures, completed fixture and local harnesses are in .cache/qa/valley/; canonical desktop/mobile captures are in .impeccable/review/.
 
 [Project analysis, implementation and release limits](VALLEY_ALMANAC.md) records the bounded local RPG and separate Arena release gaps. Physical devices, screen readers, long sessions, later story acts and simulated NPC schedules remain unverified or unimplemented. Concurrent invite-duel edits and unrelated root assets were left to their owners.
+
+## 2026-11-16–17 — Resumed story verification and saved quest tracking
+
+Resumed from published b377e57. Completed the previously interrupted browser walkthrough of The River Remembers and The Night of Returning Stars, all three personal promises, repeatable resident topics, guardian recovery/retry and reload, chapter reward ownership and persistent Locker equipment. The opening Lantern homecoming remained a fixture; later story and personal progress was earned through actual UI interactions.
+
+Added one Journey-owned quest pin. Story, personal, Almanac and transport selections now resolve their next destination and HUD objective as progress changes. Edda’s selected sketch remains preferred until recorded. Pins survive reload, backup serialization and nested Practice/Circuit returns; completion clears them. Manual map targets replace the pin, and clearing a route releases it. Optional validated trackedQuest data preserves version 3 saves and all existing keys.
+
+Corrected Edda’s journal objective to match the selected sketch. A matching pinned personal request now takes precedence at shared story NPCs, so Veya can accept a delivered letter without forcing an unrelated saved Stars decision. The following interaction still opens the pending story choice. A validated integration fixture and a browser check cover that boundary.
+
+Fixed a paused-scene rendering defect: newly installed maps and resized canvases receive a static render even while the simulation ticker is paused. Both earned chapter-result states were reloaded and the Stars result was resized 1440→320→1440 without losing its world backdrop or advancing play.
+
+Validation: **231/231 tests**, client lint and production build pass. Changed UI static detection reports no findings. Browser pin checks cover Pip’s outward/return steps and turn-in, reload, Edda’s preferred/unordered sketches, manual replacement and Clear. Desktop/390/320 captures show no dialog or document overflow; the long orchard target wraps to a 240×72 control at 320px. Browser reports record zero page errors, failed requests and provider calls.
+
+Fresh independent finish review returned **ship** after three mislabeled Chapter II captures were replaced with asserted River chapter/first-objective captures. Documentation review preserved the established DESIGN.md and its pre-existing absent sidecar. Evidence is in .cache/qa/story/ and .cache/qa/quest-tracking/; canonical captures are in .impeccable/review/. Physical-device touch, screen-reader navigation and long-session performance remain unchecked.
+
+[Quest tracking behavior and compatibility](QUEST_TRACKING.md). Changes from this resumed work remain local. Concurrent PvP edits were not modified by this lane.

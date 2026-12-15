@@ -1,4 +1,9 @@
-import { PVP_ENERGY, PVP_MOVES } from '../../../../shared/rpg/pvp.js';
+import { PVP_ENERGY, PVP_HP, PVP_MOVES } from '../../../../shared/rpg/pvp.js';
+
+export function playbackHp(before, after, progress) {
+  const fraction = Math.max(0, Math.min(1, progress));
+  return Math.max(0, Math.min(PVP_HP, Math.round(before + (after - before) * fraction)));
+}
 
 export function newPlaybackTurns(previous, next) {
   if (!previous?.duel || !next?.duel || previous.code !== next.code || previous.match !== next.match) return [];

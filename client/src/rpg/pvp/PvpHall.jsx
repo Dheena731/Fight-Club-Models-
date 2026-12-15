@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PVP_COMPANIONS, PVP_MOVES, PVP_HP, PVP_ENERGY, PVP_MAX_TURNS } from '../../../../shared/rpg/pvp.js';
 import { readDuelInvite } from '../../lib/duelInvite.js';
+import { isMuted, toggleMute, tick, punch } from '../../lib/sfx.js';
 import CompanionArt from '../CompanionArt.jsx';
 import { duelSecondsLeft, duelShareLink, pvpRequest, readPvpSession, writePvpSession } from './session.js';
-import { newPlaybackTurns } from './playback.js';
+import { newPlaybackTurns, playbackHp } from './playback.js';
 import './pvp.css';
 
 const companionName = id => PVP_COMPANIONS.find(entry => entry.id === id)?.name || 'Companion';
@@ -58,20 +59,21 @@ function BattleInfo({ title, onClose, children }) {
   </dialog>;
 }
 
-function Fighter({ player, self, active, turn, phase, seat }) {
+function Fighter({ player, self, active, turn, phase, seat, healthProgress }) {
   const move = turn?.choices[seat];
+  const incoming = turn?.choices[1 - seat];
   const impact = phase === 'impact' || phase === 'settle';
-  const hp = turn ? (impact ? turn.hp[seat] : turn.before[seat]) : player.hp;
+  const hp = turn ? playbackHp(turn.before[seat], turn.hp[seat], impact ? healthProgress : 0) : player.hp;
   const energy = turn ? (impact ? turn.afterEnergy[seat] : turn.beforeEnergy[seat]) : player.energy;
   const damage = turn?.damage[seat];
-  return <section className={`pvp-fighter ${self ? 'is-self' : 'is-rival'} ${turn ? `move-${move} phase-${phase}` : ''} ${hp === 0 ? 'is-knocked-out' : ''} ${turn ? (damage ? 'is-damaged' : 'is-blocked') : ''}`} aria-label={`${self ? 'Your' : 'Opponent'} companion`}>
+  return <section className={`pvp-fighter ${self ? 'is-self' : 'is-rival'} ${turn ? `move-${move} incoming-${incoming} phase-${phase}` : ''} ${turn?.choices.every(choice => choice === 'overcharge') ? 'double-charge' : ''} ${hp === 0 ? 'is-knocked-out' : ''} ${turn ? (damage ? 'is-damaged' : 'is-blocked') : ''}`} data-incoming={incoming} data-companion={player.companionId} aria-label={`${self ? 'Your' : 'Opponent'} companion`}>
     <div className="pvp-fighter-hud">
       <div className="pvp-fighter-name"><strong>{companionName(player.companionId)}</strong><span title={player.trainerName}>{player.trainerName}{self ? ' · You' : ''}</span></div>
-      <label className={`pvp-hp ${hp <= 10 ? 'is-critical' : hp <= 20 ? 'is-low' : ''}`}><span>HP <b>{hp} / {PVP_HP}</b></span><meter value={hp} min="0" max={PVP_HP} aria-label={`${companionName(player.companionId)} HP`} /></label>
-      <div className="pvp-energy"><span>Energy {energy} / {PVP_ENERGY}</span><div aria-hidden="true">{Array.from({ length: PVP_ENERGY }, (_, index) => <i key={index} className={index < energy ? 'is-filled' : ''} />)}</div></div>
-      <p className="pvp-ready">{turn ? 'Resolving' : player.left ? 'Left' : !active ? 'Finished' : player.ready ? 'Locked' : 'Choosing'}</p>
+      <label className={`pvp-hp ${hp <= 10 ? 'is-critical' : hp <= 20 ? 'is-low' : ''}`} data-hp-target={turn ? turn.hp[seat] : player.hp}><span>HP <b>{hp} / {PVP_HP}</b></span><meter value={hp} min="0" max={PVP_HP} aria-label={`${self ? 'Your' : 'Foe'} ${companionName(player.companionId)} HP`} /></label>
+      <div className="pvp-energy" role="group" aria-label={`Energy ${energy} of ${PVP_ENERGY}`}><span aria-hidden="true">{turn ? 'E' : 'Energy'} {energy} / {PVP_ENERGY}</span>{!turn && <div aria-hidden="true">{Array.from({ length: PVP_ENERGY }, (_, index) => <i key={index} className={index < energy ? 'is-filled' : ''} />)}</div>}</div>
+      <p className="pvp-ready">{turn ? (impact ? (damage ? `−${damage} HP` : 'Blocked') : moveName(move)) : player.left ? 'Left' : !active ? 'Finished' : player.ready ? 'Locked' : 'Choosing'}</p>
     </div>
-    <div className="pvp-stage"><div className="pvp-sprite"><CompanionArt id={player.companionId} variant={self ? 'back' : 'front'} /></div><span className="pvp-effect" aria-hidden="true" />{impact && <span className="pvp-damage" aria-hidden="true">{damage ? `−${damage}` : 'Blocked'}</span>}</div><span className="pvp-projectile" aria-hidden="true" />
+    <div className="pvp-stage"><div className="pvp-sprite"><CompanionArt id={player.companionId} variant={self ? 'back' : 'front'} /><span className="pvp-torso" aria-hidden="true" /><span className="pvp-vfx-ward" aria-hidden="true"><i /><i /><i /></span><span className="pvp-vfx-strike" aria-hidden="true" /><span className="pvp-vfx-charge" aria-hidden="true"><i /><i /><i /></span><span className="pvp-vfx-hit" aria-hidden="true"><i /><i /></span></div>{impact && <span className="pvp-damage" aria-hidden="true">{damage ? `−${damage}` : 'Blocked'}</span>}</div><span className="pvp-projectile" aria-hidden="true" />
   </section>;
 }
 
@@ -100,6 +102,9 @@ export default function PvpHall({ trainerName = '', onExit }) {
   const [menu, setMenu] = useState('root');
   const [info, setInfo] = useState(null);
   const [selectedMove, setSelectedMove] = useState(PVP_MOVES[0].id);
+  const [muted, setMuted] = useState(isMuted);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [healthAnimation, setHealthAnimation] = useState(null);
   const isPlaying = Boolean(playback);
   const phase = playback?.phase;
   const playingTurn = playback?.queue[0];
@@ -111,6 +116,69 @@ export default function PvpHall({ trainerName = '', onExit }) {
   const resultHeading = useRef(null);
   const fightButton = useRef(null);
   const moveGrid = useRef(null);
+  const completedHealthTurn = useRef(null);
+  const soundedTurn = useRef(null);
+  const battlefield = useRef(null);
+
+  useLayoutEffect(() => {
+    if (phase !== 'action' || !playingTurn || !battlefield.current) return;
+    const field = battlefield.current;
+    const fighters = [...field.querySelectorAll('.pvp-fighter')];
+    const bounds = field.getBoundingClientRect();
+    const points = fighters.map(fighter => {
+      const sprite = fighter.querySelector('.pvp-sprite').getBoundingClientRect();
+      const anchor = fighter.querySelector('.pvp-torso').getBoundingClientRect();
+      const distance = Number.parseFloat(getComputedStyle(fighter).getPropertyValue('--strike-distance'));
+      return { x: anchor.left - bounds.left + (fighter.classList.contains('move-strike') ? sprite.width * distance * (fighter.classList.contains('is-self') ? 1 : -1) : 0), y: anchor.top - bounds.top };
+    });
+    fighters.forEach((fighter, index) => {
+      const projectile = fighter.querySelector('.pvp-projectile');
+      const from = points[index], to = points[1 - index];
+      projectile.style.setProperty('--origin-x', `${from.x}px`);
+      projectile.style.setProperty('--origin-y', `${from.y}px`);
+      projectile.style.setProperty('--travel-x', `${to.x - from.x}px`);
+      projectile.style.setProperty('--travel-y', `${to.y - from.y}px`);
+      projectile.style.setProperty('--dart-angle', `${Math.atan2(to.y - from.y, to.x - from.x)}rad`);
+      const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+      const lane = fighter.classList.contains('double-charge') ? 13 : 0;
+      projectile.style.setProperty('--arc-x', `${-(to.y - from.y) / length * lane}px`);
+      projectile.style.setProperty('--arc-y', `${(to.x - from.x) / length * lane}px`);
+    });
+  }, [phase, playingTurn]);
+
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const changed = event => setReducedMotion(event.matches);
+    media.addEventListener('change', changed);
+    return () => media.removeEventListener('change', changed);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'impact' || !playingTurn) return;
+    if (soundedTurn.current !== playingTurn) {
+      soundedTurn.current = playingTurn;
+      if (document.visibilityState === 'visible') {
+        if (playingTurn.damage.some(Boolean)) punch(playingTurn.choices.includes('overcharge'));
+        else tick();
+      }
+    }
+    if (reducedMotion) {
+      completedHealthTurn.current = playingTurn;
+      setHealthAnimation({ turn: playingTurn, progress: 1 });
+      return;
+    }
+    if (completedHealthTurn.current === playingTurn) return;
+    const started = performance.now();
+    let frame;
+    const advance = now => {
+      const progress = Math.min(1, Math.max(0, (now - started) / 450));
+      setHealthAnimation({ turn: playingTurn, progress });
+      if (progress < 1) frame = requestAnimationFrame(advance);
+      else completedHealthTurn.current = playingTurn;
+    };
+    frame = requestAnimationFrame(advance);
+    return () => cancelAnimationFrame(frame);
+  }, [phase, playingTurn, reducedMotion]);
 
   useEffect(() => {
     if (isPlaying) return;
@@ -228,6 +296,7 @@ export default function PvpHall({ trainerName = '', onExit }) {
 
   async function command(type, extra = {}) {
     if (action.current || !session || !roomRef.current) return;
+    if (type === 'choice' && document.visibilityState === 'visible') tick();
     const controller = new AbortController();
     action.current = controller;
     setBusy(true); setError('');
@@ -271,11 +340,12 @@ export default function PvpHall({ trainerName = '', onExit }) {
   const turn = playback?.queue[0];
   const canChoose = active && !playback && !ready && !busy && connection === 'live' && seconds > 0;
   const selected = PVP_MOVES.find(move => move.id === selectedMove);
+  const healthProgress = phase === 'settle' || reducedMotion ? 1 : healthAnimation && healthAnimation.turn === turn ? healthAnimation.progress : 0;
   const status = turn ? `Turn ${turn.turn}: ${me.trainerName} used ${moveName(turn.choices[room.seat])}; ${opponent.trainerName} used ${moveName(turn.choices[1 - room.seat])}.${playback.phase === 'impact' || playback.phase === 'settle' ? ` ${me.trainerName} ${turn.damage[room.seat] ? `took ${turn.damage[room.seat]} damage` : 'blocked the attack'}; ${opponent.trainerName} ${turn.damage[1 - room.seat] ? `took ${turn.damage[1 - room.seat]} damage` : 'blocked the attack'}.` : ''}` : !room ? 'Reopening your room…' : room.status === 'waiting' ? 'Waiting for your friend to join.' : room.status === 'closed' ? 'This room is closed.'
     : room.status === 'finished' ? resultText(room) : ready ? `Your ${moveName(room.duel.myChoice)} is locked. Waiting for your friend.`
       : `Turn ${room.duel.turn}: choose a move. ${opponent?.ready ? 'Your friend has locked a choice.' : 'Both choices stay hidden until locked.'}`;
 
-  const narration = turn ? (phase === 'impact' || phase === 'settle' ? `${companionName(me.companionId)} ${turn.damage[room.seat] ? `took ${turn.damage[room.seat]} damage` : 'blocked the attack'}! ${companionName(opponent.companionId)} ${turn.damage[1 - room.seat] ? `took ${turn.damage[1 - room.seat]} damage` : 'blocked the attack'}!` : `${companionName(me.companionId)} used ${moveName(turn.choices[room.seat])}! ${companionName(opponent.companionId)} used ${moveName(turn.choices[1 - room.seat])}!`) : ready ? `Waiting for ${opponent.trainerName}…` : `What will ${companionName(me?.companionId)} do?`;
+  const narration = turn ? (phase === 'impact' || phase === 'settle' ? [turn.damage[room.seat] ? `You lost ${turn.damage[room.seat]} HP.` : 'You blocked the attack.', turn.damage[1 - room.seat] ? `Foe lost ${turn.damage[1 - room.seat]} HP.` : 'Foe blocked the attack.'] : [`You used ${moveName(turn.choices[room.seat])}.`, `Foe used ${moveName(turn.choices[1 - room.seat])}.`]) : [ready ? `Waiting for ${opponent.trainerName}…` : `What will ${companionName(me?.companionId)} do?`];
 
   return <main className={`pvp-hall ${room?.duel ? 'has-battle' : ''}`}>
     <div className="pvp-frame">
@@ -298,9 +368,9 @@ export default function PvpHall({ trainerName = '', onExit }) {
         {!room?.duel && <section className="pvp-turn-status" aria-label="Duel status"><p role="status">{status}</p></section>}
         {room?.status === 'waiting' && <div className="pvp-waiting"><CompanionArt id={me.companionId} variant="back" /><div><h2>{me.trainerName}, your seat is ready.</h2><p>Send the code to one friend. They join the same game server from their own browser or device and choose their companion.</p><p>You can refresh this tab to return. The invite code admits one guest; share it only with the trainer you want to duel.</p></div></div>}
         {room?.duel && <div className="pvp-battle-screen">
-          <div className="pvp-battlefield" data-phase={playback?.phase || "idle"}><Fighter player={opponent} active={active} turn={turn} phase={playback?.phase} seat={1 - room.seat} /><Fighter player={me} self active={active} turn={turn} phase={playback?.phase} seat={room.seat} /></div>
+          <div ref={battlefield} className="pvp-battlefield" data-phase={playback?.phase || "idle"} data-health-progress={healthProgress}><Fighter player={opponent} active={active} turn={turn} phase={playback?.phase} seat={1 - room.seat} healthProgress={healthProgress} /><Fighter player={me} self active={active} turn={turn} phase={playback?.phase} seat={room.seat} healthProgress={healthProgress} /></div>
           <section className="pvp-console">
-            {(active || playback) ? <><div className="pvp-dialogue"><p ref={turnHeading} tabIndex={-1} aria-live="polite">{narration}</p>{menu === 'moves' && !playback && <small>Energy {me.energy}/{PVP_ENERGY} · {selected.name}: {selected.damage} power · {selected.guard || 0} block · {selected.cost} cost{selected.restore ? ` · +${selected.restore} energy` : ''}</small>}</div>
+            {(active || playback) ? <><div className="pvp-dialogue"><p ref={turnHeading} tabIndex={-1} aria-live="polite">{narration.map((line, index) => <span key={index}>{line}</span>)}</p>{menu === 'moves' && !playback && <small>Energy {me.energy}/{PVP_ENERGY} · {selected.name}: {selected.damage} power · {selected.guard || 0} block · {selected.cost} cost{selected.restore ? ` · +${selected.restore} energy` : ''}</small>}</div>
               {menu === 'moves' && !playback ? <div ref={moveGrid} className="pvp-moves" aria-label="Choose a move" onKeyDown={navigateCommands}>{PVP_MOVES.map(move => <button key={move.id} data-move-id={move.id} type="button" title={move.description} disabled={!canChoose || me.energy < move.cost} onFocus={() => setSelectedMove(move.id)} onMouseEnter={() => setSelectedMove(move.id)} onClick={() => { setMenu('root'); command('choice', { moveId: move.id }); }}>{move.name}</button>)}<button type="button" onClick={() => { setMenu('root'); requestAnimationFrame(() => fightButton.current?.focus()); }}>Back</button></div> : <div className="pvp-main-commands" aria-label="Battle commands" onKeyDown={navigateCommands}><button ref={fightButton} type="button" disabled={!canChoose} onClick={() => setMenu('moves')}>Fight</button><button type="button" disabled={isPlaying || !room.duel.history.length} title={!room.duel.history.length ? 'No turns recorded yet' : undefined} onClick={() => setInfo('Record')}>Record</button><button type="button" disabled={isPlaying} onClick={() => setInfo('Guide')}>Guide</button><button type="button" disabled={busy || isPlaying} onClick={exit}>Leave</button></div>}
             </> : <section className="pvp-result"><div className="pvp-dialogue"><p ref={resultHeading} tabIndex={-1} role="status">{resultText(room)} {opponent.left ? 'Your friend has left.' : me.rematch ? 'Waiting for your friend to agree.' : opponent.rematch ? 'Your friend wants a rematch.' : 'Both trainers must agree to a rematch.'}</p></div><div className="pvp-main-commands"><button type="button" disabled={busy || connection !== 'live' || me.rematch || me.left || opponent.left} onClick={() => command('rematch')}>{me.rematch ? 'Waiting…' : 'Rematch'}</button><button type="button" disabled={busy} onClick={exit}>Leave</button><button type="button" disabled={!room.duel.history.length} onClick={() => setInfo('Record')}>Record</button><button type="button" onClick={() => setInfo('Guide')}>Guide</button></div></section>}
           </section>
@@ -309,6 +379,6 @@ export default function PvpHall({ trainerName = '', onExit }) {
       {!room?.duel && <><DuelGuide /><footer className="pvp-footer">Friend duels run on this game server. Your Journey save stays on your device.</footer></>}
     </div>
     {leaving && <LeaveDialog active={active} busy={busy} offline={connection !== 'live'} onClose={() => setLeaving(false)} onLeave={() => command('leave')} onReturn={onExit} />}
-    {info && <BattleInfo title={info} onClose={() => setInfo(null)}>{info === 'Guide' ? <DuelGuide open /> : <div className="pvp-history"><h2>Turn record</h2><ol>{room.duel.history.map(item => <li key={`${room.match}-${item.turn}`}><strong>Turn {item.turn}</strong><span>You: {moveName(item.choices[room.seat])} · took {item.damage[room.seat]} damage</span><span>{opponent.trainerName}: {moveName(item.choices[1 - room.seat])} · took {item.damage[1 - room.seat]} damage</span></li>)}</ol></div>}</BattleInfo>}
+    {info && <BattleInfo title={info} onClose={() => setInfo(null)}>{info === 'Guide' ? <><button type="button" aria-pressed={!muted} onClick={() => setMuted(toggleMute())}>Battle sound: {muted ? 'Off' : 'On'}</button><DuelGuide open /></> : <div className="pvp-history"><h2>Turn record</h2><ol>{room.duel.history.map(item => <li key={`${room.match}-${item.turn}`}><strong>Turn {item.turn}</strong><span>You: {moveName(item.choices[room.seat])} · took {item.damage[room.seat]} damage</span><span>{opponent.trainerName}: {moveName(item.choices[1 - room.seat])} · took {item.damage[1 - room.seat]} damage</span></li>)}</ol></div>}</BattleInfo>}
   </main>;
 }
